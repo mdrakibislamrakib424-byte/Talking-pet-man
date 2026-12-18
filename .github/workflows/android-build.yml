@@ -1,0 +1,55 @@
+name: Android Debug Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debug-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/bin/godot
+            ~/.local/share/godot
+            ~/android-sdk
+          key: tools-${{ hashFiles('tools/versions.env', 'tools/install-godot.sh', 'tools/install-android-sdk.sh') }}
+      - name: Install tools
+        run: |
+          bash tools/install-godot.sh
+          bash tools/install-android-sdk.sh
+          bash tools/configure-godot-android.sh
+      - name: Build debug APK
+        run: bash tools/build-debug.sh
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: build/*.log
+          retention-days: 7
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: talking-pet-debug-apk
+          path: build/talking-pet-debug.apk
+          retention-days: 14
+          if-no-files-found: error
+# Release (signed AAB) workflow is added in Phase 14. Secrets: see docs/12-secrets-policy.md
