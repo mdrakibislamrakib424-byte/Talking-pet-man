@@ -36,3 +36,4 @@ jobs:
           key: godot-${{ hashFiles('tools/versions.env', 'tools/install-godot.sh') }}
       - run: bash tools/install-godot.sh
       - run: bash tools/validate-godot.sh
+      - run: bash tools/check-assets.sh
